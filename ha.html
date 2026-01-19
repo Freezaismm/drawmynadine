@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nadine's Pixel Studio - Ultra HD</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --case: #ff7675; --case-dark: #d63031; 
+            --screen-frame: #636e72; --lcd-bg: #dfe6e9;
+            --accent: #fdcb6e; --btn-red: #ff4757;
+        }
+        * { box-sizing: border-box; touch-action: manipulation; user-select: none; }
+        body { 
+            margin: 0; background: #1a1a1a; 
+            font-family: 'Press Start 2P', cursive; 
+            display: flex; align-items: center; justify-content: center; 
+            height: 100vh; overflow: hidden; color: #2d3436;
+        }
+
+        /* GAMEBOY BODY */
+        #gameboy {
+            width: 380px; height: 780px; background: var(--case);
+            border-radius: 20px 20px 100px 20px; padding: 25px;
+            box-shadow: 15px 15px 0px #000, inset -5px -5px 10px rgba(0,0,0,0.2);
+            display: flex; flex-direction: column; border: 4px solid var(--case-dark);
+            position: relative;
+        }
+
+        /* SCREEN SECTION */
+        #screen-border {
+            width: 100%; height: 420px; background: var(--screen-frame);
+            border-radius: 10px 10px 50px 10px; padding: 20px;
+            box-shadow: inset 0 0 10px #000; display: flex; flex-direction: column;
+        }
+
+        #lcd {
+            background: var(--lcd-bg); width: 100%; height: 100%;
+            border-radius: 5px; overflow: hidden; position: relative;
+            display: flex; flex-direction: column; border: 3px solid #2d3436;
+        }
+
+        /* TOP BAR */
+        #top-bar {
+            height: 80px; background: #b2bec3; border-bottom: 3px solid #636e72;
+            display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+        }
+        .target-label { font-size: 7px; margin-bottom: 2px; text-align: center; }
+        #reference-grid { 
+            display: grid; grid-template-columns: repeat(8, 1fr); 
+            width: 50px; height: 50px; background: #fff; border: 1px solid #000;
+        }
+
+        /* IN-GAME GRID */
+        #canvas-area { flex: 1; display: flex; align-items: center; justify-content: center; background: #fff; }
+        #main-grid { 
+            display: grid; grid-template-columns: repeat(8, 1fr); 
+            width: 240px; height: 240px; border: 4px solid #333;
+        }
+        .pixel, .pixel-mini { width: 100%; height: 100%; background: #fff; border: 0.1px solid #eee; }
+
+        /* PALETTE */
+        #palette { 
+            height: 60px; background: #cbd5e0; display: flex; 
+            align-items: center; justify-content: center; gap: 8px;
+        }
+        .color-btn { 
+            width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; 
+            cursor: pointer; box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+        }
+        .color-btn.active { transform: scale(1.2); border-color: #000; }
+
+        /* CONTROLS (ESTETIK) */
+        #controls { flex: 1; position: relative; margin-top: 10px; }
+        .d-pad { position: absolute; left: 20px; top: 40px; width: 90px; height: 90px; background: #333; border-radius: 10px; }
+        .btns-ab { position: absolute; right: 20px; top: 50px; display: flex; gap: 15px; transform: rotate(-15deg); }
+        .btn-circle { width: 45px; height: 45px; background: var(--btn-red); border-radius: 50%; box-shadow: 3px 3px 0 #900; }
+
+        /* OVERLAYS */
+        .overlay { 
+            position: absolute; inset: 0; z-index: 100; background: #000; color: #fff;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+        }
+        #final-msg { 
+            font-size: 9px; line-height: 1.8; text-align: left; width: 85%; 
+            height: 60%; overflow-y: auto; color: #55efc4; padding: 10px; 
+            background: #1e272e; border: 2px solid #55efc4;
+        }
+        button { 
+            padding: 12px 20px; font-family: inherit; font-size: 10px; 
+            background: var(--accent); border: none; border-bottom: 4px solid #e1b12c; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div id="gameboy">
+    <div style="text-align:center; font-size:12px; color:rgba(0,0,0,0.5); margin-bottom:10px;">NINTENDINE</div>
+    <div id="screen-border">
+        <div id="lcd">
+            <div id="top-bar" onclick="forceWin()">
+                <div class="ref-box">
+                    <div class="target-label">TARGET</div>
+                    <div id="reference-grid"></div>
+                </div>
+                <div id="level-num" style="font-size:9px;">LVL 1</div>
+            </div>
+            
+            <div id="canvas-area"><div id="main-grid"></div></div>
+            <div id="palette"></div>
+
+            <div id="start-screen" class="overlay">
+                <h2 style="color:var(--accent); font-size: 14px;">NADINE'S<br>COLOR GARDEN</h2>
+                <button onclick="initGame()">START GAME</button>
+            </div>
+
+            <div id="win-screen" class="overlay" style="display:none;">
+                <h2 style="color:#55efc4;">NAIS BUB ✨</h2>
+                <button onclick="nextLevel()">CONTINUE</button>
+            </div>
+
+            <div id="end-screen" class="overlay" style="display:none;">
+                <h3 style="color:var(--case); font-size:12px; margin-bottom:10px;">HAI SAYANGG</h3>
+                <div id="final-msg"></div>
+                <button onclick="location.reload()" style="margin-top:10px;">REPLAY</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <div class="d-pad"></div>
+        <div class="btns-ab">
+            <div class="btn-circle"></div>
+            <div class="btn-circle"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+    const colors = ['#ffffff', '#ff7675', '#fd79a8', '#ffeaa7', '#2d3436', '#00b894', '#0984e3'];
+    const levels = [
+        [0,0,1,1,0,1,1,0,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,0,0,1,1,1,1,1,0,0,0,0,1,1,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0],
+        [0,0,0,2,2,0,0,0,0,0,2,3,3,2,0,0,0,2,3,5,5,3,2,0,0,2,3,5,5,3,2,0,0,0,2,3,3,2,0,0,0,0,0,5,5,0,0,0,0,0,5,5,5,5,0,0,0,0,0,5,5,0,0,0],
+        [0,0,3,3,3,3,0,0,0,3,3,3,3,3,3,0,3,3,4,3,3,4,3,3,3,3,3,3,3,3,3,3,3,3,4,3,3,4,3,3,3,3,3,4,4,3,3,3,0,3,3,3,3,3,3,0,0,0,3,3,3,3,0,0]
+    ];
+
+    let currentLvl = 0;
+    let playerGrid = [];
+    let selectedColor = 1;
+    let audioCtx;
+    let bgmInterval;
+
+    // --- SOUND ENGINE ---
+    function playNote(freq, type, duration) {
+        if(!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + duration);
+    }
+    function playBGM() {
+    if (!audioCtx) return;
+    
+    // Melodi ceria sederhana (C Major)
+    const melody = [261.63, 329.63, 392.00, 523.25, 440.00, 349.23, 392.00, 329.63];
+    let noteIdx = 0;
+
+    // Putar melodi setiap 0.5 detik
+    bgmInterval = setInterval(() => {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        
+        osc.type = 'triangle'; // Suara lembut khas retro
+        osc.frequency.setValueAtTime(melody[noteIdx], now);
+        
+        g.gain.setValueAtTime(0.03, now); // Volume pelan agar tidak berisik
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+        
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        
+        osc.start();
+        osc.stop(now + 0.4);
+        
+        noteIdx = (noteIdx + 1) % melody.length;
+    }, 500);
+}
+
+    function soundClick() { playNote(600, 'square', 0.1); }
+    function soundWin() { playNote(400, 'triangle', 0.1); setTimeout(()=>playNote(800, 'triangle', 0.3), 100); }
+    function soundType() { playNote(150, 'sine', 0.05); }
+
+function initGame() {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    document.getElementById('start-screen').style.display = 'none';
+    
+    soundWin(); // Sound efek mulai
+    playBGM();  // JALANKAN MUSIK LATAR
+    loadLevel(0);
+}
+
+
+    function loadLevel(idx) {
+        currentLvl = idx;
+        playerGrid = new Array(64).fill(0);
+        document.getElementById('level-num').innerText = `LVL ${idx+1}/3`;
+        
+        const ref = document.getElementById('reference-grid');
+        ref.innerHTML = '';
+        levels[idx].forEach(c => {
+            let d = document.createElement('div'); d.className = 'pixel-mini';
+            d.style.backgroundColor = colors[c]; ref.appendChild(d);
+        });
+
+        const main = document.getElementById('main-grid');
+        main.innerHTML = '';
+        for(let i=0; i<64; i++) {
+            let d = document.createElement('div'); d.className = 'pixel';
+            d.onclick = () => { 
+                soundClick();
+                d.style.backgroundColor = colors[selectedColor]; 
+                playerGrid[i] = selectedColor; 
+                checkMatch(); 
+            };
+            main.appendChild(d);
+        }
+        renderPalette();
+    }
+
+    function renderPalette() {
+        const p = document.getElementById('palette'); p.innerHTML = '';
+        [...new Set(levels[currentLvl]), 0].sort().forEach(c => {
+            let b = document.createElement('div'); b.className = 'color-btn';
+            if(c === selectedColor) b.classList.add('active');
+            b.style.backgroundColor = colors[c];
+            b.innerHTML = c==0 ? '<span style="font-size:10px;display:flex;justify-content:center;margin-top:5px;">X</span>' : '';
+            b.onclick = () => { soundClick(); selectedColor = c; renderPalette(); };
+            p.appendChild(b);
+        });
+    }
+
+    function checkMatch() {
+        if(playerGrid.every((v, i) => v === levels[currentLvl][i])) {
+            soundWin();
+            if(currentLvl < 2) document.getElementById('win-screen').style.display = 'flex';
+            else finishGame();
+        }
+    }
+
+
+
+    function nextLevel() {
+        document.getElementById('win-screen').style.display = 'none';
+        loadLevel(currentLvl + 1);
+    }
+
+    function finishGame() {
+        document.getElementById('end-screen').style.display = 'flex';
+        const msg = `wihhh udaa berhasil menggambar 3 level yaaa sayangg, udaa ibarat kamu menggambar cerita di kehidupankuu yaaa wkwkwkwkwk.. 
+        \n\ni wanna say thank uu for todayy yaaa, timakasii sudaa nurutin ak yang manjaa hari inii, terimakasih uda nemenin akuu di sekolahannn, udaa ngurusin aku yang lagi manjaa hehehe, dann lucuu bangett lagii dehh bisa holding hands di sekolaaa wkwkwkw walaupun mumpet mumpett tapii yaa i like it bcs lagi stress ekonomi tapi ada kamu buat nenanginn akkk, sumpaa lucuu bangett dehh yaampunnn.. teruss makasihh jugaa yaa udaa nemenin ak buat ngobrol di alfamartt, yaa bakal jadi part seruu sii momen momen ngobrol kaya di alfamart gitu gituu, bcs jadii kegiatan cuma berbincang bincang ajaa tanpaa ada kegiatan apa apaaa.. jadinyaa bisa lebih enak cerita crritanyaaa heheheee.. yaa intinyaa buat hari ini seruu bangett dehh\n\nyaa aku mau minta maaf jugaa kalau hari ini aku aneh bsngett, stress,manja,gila,gajelass dan lain sebagainya dehh.. buat tadi pagi memang aku sedang manja manjanyaa pengen ngobrol sama kamuu, teruss buat tadi malemm aku minta maaf yaaa.. soalnyaa itu aku bener bener ketiduran di roomchatmu soalnyaa nungguin kamu hehehe, terus bangun bangun ko belum ada jawaban lainn terus dengan seetengah sadar aku jadi jawabnyaa begituuu, bukan bermaksud menyakiti hati kamu atau gimanaa gituu dee.. jadi aku mau minta maaf yaaa..:\n\nokeyydee segini dulu ajaa yaa buat gam3 kali inii, semogaa kamu sukaa yaa sama gamenyaa.. dan ini di buat ketiks kamu lagi ngerjain sejaraahhh, semangatt teruss yaaa.. aku nemenin kamu koo disinii, walaupun aku tida bisa bantu kamu tapi at least kamu tau aku disini buat nemenin kamuu ehehehee.. okaydee kalau uda selesai dan mau berisitirahatt jadii selamat beristirahaatt yaa sayangg.. semogaa bobo nyenyak dan besok di beri kelancarann yaaa.. semogaa semua uprak hari esok berjalan dengam mulus semuaa, aamiin, fathann bakal selalu ada di samping kamu koo.. besok bakal ku bantu ngaji lagii, teruss ku bantu buat mtk, dann semuaanyaa akan jadii mudah ketika di lakukan bersama samaa yaakkk.. okayedeee goodnightt sayanggkuu cintakuu, see uu besokk yaaaa.. bobo yang nyenyakk ssyanggg.. paipai paipaiii.. je t'aimeee bieennn mon amourrrr🤍🩷🩵💙🩵💙🩵💙🩵💙🩵💙🩵💙🩵🩷🤍`;
+        let i = 0; let el = document.getElementById('final-msg');
+        function type() { 
+            if(i < msg.length) { 
+                soundType();
+                el.innerHTML += msg[i] === '\n' ? '<br>' : msg[i]; 
+                i++; 
+                setTimeout(type, 60); 
+            } 
+        }
+        type();
+    }
+</script>
+</body>
+</html>
